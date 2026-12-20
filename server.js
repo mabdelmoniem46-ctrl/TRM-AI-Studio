@@ -1,6 +1,8 @@
 // TRM AI Studio v2.5 — secure OpenAI chat backend.
 // Keep OPENAI_API_KEY on the server; never expose it to browser code.
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const PORT = Number(process.env.PORT || 8787);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
@@ -48,6 +50,15 @@ function extractOutputText(data) {
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/TRM_AI_Studio.html')) {
+  return fs.readFile(path.join(__dirname, 'TRM_AI_Studio.html'), (err, html) => {
+    if (err) {
+      return send(res, 500, { ok: false, message: 'Could not load TRM AI Studio interface.' });
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+}
   if (req.method === 'GET' && url.pathname === '/api/health') {
     return send(res, 200, {
       ok: true,
